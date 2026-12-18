@@ -33,7 +33,14 @@ function focusInput(){ input.focus(); }
 // Ambil ID dari link hasil scan (atau pakai teks apa adanya kalau bukan link)
 function extractId(text){
   text = text.trim();
-  try { const id = new URL(text).searchParams.get('id'); if (id) return id; } catch(e){}
+  try {
+    const u = new URL(text);
+    const q = u.searchParams.get('id');
+    if (q) return q;
+    // Bentuk .../NAMA-REPO/P001 -> ambil bagian terakhir path
+    const last = u.pathname.split('/').filter(Boolean).pop();
+    if (last) return decodeURIComponent(last);
+  } catch(e){}
   return text;
 }
 
