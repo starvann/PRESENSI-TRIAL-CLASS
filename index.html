@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan Absensi</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#fff;text-align:center}
+  h1{font-size:1.4rem;padding:16px;margin:0;background:#1d1d1d}
+  #status{margin:40px auto;padding:32px 16px;width:min(92vw,560px);border-radius:14px;background:#333;font-size:1.5rem}
+  .ok{background:#1b7f3b!important}.err{background:#b3261e!important}.warn{background:#a86b00!important}
+  #scan{position:absolute;left:-9999px;opacity:0}
+  small{color:#aaa}
+</style>
+</head>
+<body>
+<h1>Absensi QR</h1>
+<div id="status">Silakan scan QR Code</div>
+<small id="hint">Pastikan halaman ini aktif (klik sekali di mana saja)</small>
+<input id="scan" type="text" autocomplete="off" autofocus>
+
+<script>
+// GANTI dengan URL Web App Apps Script kamu (berakhiran /exec)
+const API_URL = 'PASTE_URL_WEB_APP_DI_SINI';
+
+const input = document.getElementById('scan');
+const statusEl = document.getElementById('status');
+let busy = false;
+
+function show(msg, cls){ statusEl.textContent = msg; statusEl.className = cls || ''; }
+function focusInput(){ input.focus(); }
+
+// Ambil ID dari link hasil scan (atau pakai teks apa adanya kalau bukan link)
+function extractId(text){
+  text = text.trim();
+  try { const id = new URL(text).searchParams.get('id'); if (id) return id; } catch(e){}
+  return text;
+}
+
+async function submit(raw){
+  if (busy) return;
+  const id = extractId(raw);
+  if (!id) return;
+  busy = true;
+  show('Memproses...', '');
+  try {
+    const res = await fetch(API_URL + '?id=' + encodeURIComponent(id));
+    const d = await res.json();
+    show(d.msg, d.ok ? 'ok' : (d.dup ? 'warn' : 'err'));
+  } catch (e) {
+    show('Gagal terhubung ke server', 'err');
+  }
+  setTimeout(() => { busy = false; show('Silakan scan QR Code', ''); focusInput(); }, 2000);
+}
+
+// Scanner mengetik link lalu menekan Enter
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const v = input.value;
+    input.value = '';
+    submit(v);
+  }
+});
+
+// Jaga agar input selalu fokus
+input.addEventListener('blur', () => setTimeout(focusInput, 50));
+document.addEventListener('click', focusInput);
+window.addEventListener('load', focusInput);
+</script>
+</body>
+</html>
